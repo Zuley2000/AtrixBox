@@ -304,6 +304,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif parsed.path == "/api/screen":
             qs = parse_qs(parsed.query)
             target = qs.get("target", ["root"])[0]
+            # Solo se aceptan IDs de ventana validos (evita inyeccion de comandos)
+            if not re.fullmatch(r"root|0x[0-9a-fA-F]+|[0-9]+", target):
+                target = "root"
             img = capture_source(target)
             try:
                 if img:
