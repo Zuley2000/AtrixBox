@@ -33,37 +33,76 @@ chmod +x instalar.sh iniciar.sh
 
 Para comprobar que responde: `curl http://127.0.0.1:5000` debe mostrar `AtrixBox OK`.
 
-## Instalar la app en el MB860
+## Activar la depuración USB (debug) en el MB860
+
+1. En el celular, ve a **Ajustes → Opciones de desarrollador**.
+2. Activa **Depuración USB**.
+3. Conecta el celular a la laptop con el cable USB y ejecuta:
+   ```bash
+   adb devices -l
+   ```
+4. Si el celular pregunta **¿Permitir depuración USB?**, marca **Permitir siempre** y toca **Aceptar**.
+
+Si la laptop muestra `device`, pasa a [Instalar la app](#instalar-la-app). Si muestra `unauthorized` y el aviso no aparece, sigue la siguiente sección.
+
+## Poner la llave de depuración en el celular (requiere root)
+
+El archivo es `adbkey.pub`, la llave pública de **tu** laptop. Cada persona usa la suya: no viene en este repositorio y no debes subirla. Nunca copies ni compartas `adbkey` (sin `.pub`), que es la llave privada.
+
+### 1. Prepara el archivo en la laptop
 
 ```bash
+adb start-server
+cp ~/.android/adbkey.pub /tmp/adbkey.pub
+ls -l /tmp/adbkey.pub
+```
+
+### 2. Pásalo al celular (elige una forma)
+
+- **Bluetooth:** empareja el celular, ejecuta `blueman-sendto /tmp/adbkey.pub` y acepta el archivo en el celular.
+- **Cable USB:** elige **Almacenamiento masivo** o **MTP** en la notificación USB y copia el archivo a la carpeta `Download`.
+- **microSD:** copia el archivo a la tarjeta con un adaptador y regrésala al celular.
+
+### 3. Encuentra el archivo en el celular
+
+Abre una terminal en el **celular** y ejecuta:
+
+```bash
+su
+find /sdcard /storage -name "adbkey.pub" 2>/dev/null
+```
+
+Anota la ruta que aparece, por ejemplo `/sdcard/bluetooth/adbkey.pub` o `/sdcard/Download/adbkey.pub`. Si no aparece nada, vuelve a copiar el archivo.
+
+### 4. Regístralo (terminal del celular, como root)
+
+Cambia la ruta del segundo comando por la que encontraste:
+
+```bash
+mkdir -p /data/misc/adb
+cat /sdcard/bluetooth/adbkey.pub >> /data/misc/adb/adb_keys
+chmod 640 /data/misc/adb/adb_keys
+chown system:shell /data/misc/adb/adb_keys
+stop adbd
+start adbd
+```
+
+### 5. Comprueba en la laptop
+
+```bash
+adb kill-server
+adb start-server
 adb devices -l
+```
+
+Debe cambiar de `unauthorized` a `device`. Si no cambia, desconecta y conecta el cable.
+
+## Instalar la app
+
+```bash
 adb install -r AtrixBox.apk
 adb shell am start -n com.atrixbox.app/.MainActivity
 ```
-
-### Si ADB aparece como `unauthorized` (requiere root)
-
-1. En la laptop, envía tu llave pública por Bluetooth:
-   ```bash
-   cp ~/.android/adbkey.pub /tmp/adbkey.pub
-   blueman-sendto /tmp/adbkey.pub
-   ```
-2. En la terminal del **celular**, como root:
-   ```bash
-   su
-   mkdir -p /data/misc/adb
-   cat /sdcard/bluetooth/adbkey.pub > /data/misc/adb/adb_keys
-   chmod 644 /data/misc/adb/adb_keys
-   chown system:shell /data/misc/adb/adb_keys
-   stop adbd
-   start adbd
-   ```
-3. En la laptop:
-   ```bash
-   adb kill-server
-   adb start-server
-   adb devices -l
-   ```
 
 ## Funciones
 
