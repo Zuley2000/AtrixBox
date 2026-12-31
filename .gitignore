@@ -3,3 +3,9 @@ __pycache__/
 *.pyo
 *.log
 .DS_Store
+
+# Android / compilación
+AtrixBoxApp/build/
+*.class
+*.dex
+*.idsig
